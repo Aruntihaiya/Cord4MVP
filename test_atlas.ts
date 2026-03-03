@@ -10,11 +10,12 @@ async function checkConnection() {
     }
 
     console.log('Testing connection to Atlas...');
+    console.log('URI (masked):', uri.replace(/:([^@]+)@/, ':****@'));
 
     try {
-        // Shorter timeout to fail fast if IP is blocked
         await mongoose.connect(uri, {
-            serverSelectionTimeoutMS: 5000
+            serverSelectionTimeoutMS: 10000,
+            connectTimeoutMS: 10000
         });
         console.log('✅ SUCCESS: Connected to Atlas!');
         console.log('Database Name:', mongoose.connection.name);
@@ -25,10 +26,14 @@ async function checkConnection() {
         process.exit(0);
     } catch (err: any) {
         console.error('❌ CONNECTION FAILED:');
-        if (err.message.includes('MongooseServerSelectionError')) {
-            console.error('Reason: IP address block ho sakta hai. Atlas me "0.0.0.0/0" allow karke dekhein.');
-        }
+        console.error('Error Type:', err.name);
         console.error('Error Message:', err.message);
+        if (err.message.includes('MongooseServerSelectionError')) {
+            console.error('\nSUGGESTION:');
+            console.error('1. Whitelist 0.0.0.0/0 in Atlas Network Access');
+            console.error('2. Check if your ISP/Firewall blocks port 27017');
+            console.error('3. Try a different network (hotspot)');
+        }
         process.exit(1);
     }
 }

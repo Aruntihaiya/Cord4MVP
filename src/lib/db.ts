@@ -1,9 +1,10 @@
 import mongoose from 'mongoose';
+import dns from 'dns';
 
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/payout_mgmt';
-
-if (!MONGODB_URI) {
-    throw new Error('Please define the MONGODB_URI environment variable inside .env.local');
+try {
+    dns.setServers(['8.8.8.8', '1.1.1.1']);
+} catch (e) {
+    console.warn('Unable to set custom DNS servers:', e);
 }
 
 /**
@@ -18,7 +19,14 @@ if (!cached) {
 }
 
 async function dbConnect() {
+    const MONGODB_URI = process.env.MONGODB_URI;
+
+    if (!MONGODB_URI) {
+        throw new Error('Please define the MONGODB_URI environment variable inside .env.local');
+    }
+
     if (cached.conn) {
+        console.log('Using cached database connection');
         return cached.conn;
     }
 
@@ -27,14 +35,20 @@ async function dbConnect() {
             bufferCommands: false,
         };
 
+        console.log('Creating new database connection to:', MONGODB_URI.replace(/:([^@]+)@/, ':****@'));
         cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => {
+            console.log('Database connected successfully');
             return mongoose;
+        }).catch(err => {
+            console.error('Database connection promise failed:', err.message);
+            throw err;
         });
     }
 
     try {
         cached.conn = await cached.promise;
-    } catch (e) {
+    } catch (e: any) {
+        console.error('Error awaiting database connection:', e.message);
         cached.promise = null;
         throw e;
     }

@@ -1,0 +1,11 @@
+[dotenv@17.3.1] injecting env (3) from .env.local -- tip: ⚙️  load multiple .env files with { path: ['.env.local', '.env'] }
+Creating new database connection to: mongodb+srv:****@cluster0.jzavqgn.mongodb.net/PAYOUT_MGMT?retryWrites=true&w=majority
+Database connection promise failed: querySrv ETIMEOUT _mongodb._tcp.cluster0.jzavqgn.mongodb.net
+Error awaiting database connection: querySrv ETIMEOUT _mongodb._tcp.cluster0.jzavqgn.mongodb.net
+Error: querySrv ETIMEOUT _mongodb._tcp.cluster0.jzavqgn.mongodb.net
+    at QueryReqWrap.onresolve [as oncomplete] (node:internal/dns/promises:294:17) {
+  errno: undefined,
+  code: 'ETIMEOUT',
+  syscall: 'querySrv',
+  hostname: '_mongodb._tcp.cluster0.jzavqgn.mongodb.net'
+}
