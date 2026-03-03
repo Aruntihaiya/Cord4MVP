@@ -1,18 +1,13 @@
 import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/db';
-import Vendor from '@/models/Vendor';
 import { authorize } from '@/lib/auth';
+import { getVendors, createVendor } from '@/services/vendor.service';
 
 export async function GET() {
     try {
         const user = await authorize(['OPS', 'FINANCE']);
-        if (!user) {
-            return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-        }
+        if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
-        await dbConnect();
-        const vendors = await Vendor.find({}).sort({ createdAt: -1 });
-
+        const vendors = await getVendors();
         return NextResponse.json(vendors);
     } catch (error) {
         return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });
@@ -22,9 +17,7 @@ export async function GET() {
 export async function POST(request: Request) {
     try {
         const user = await authorize(['OPS']);
-        if (!user) {
-            return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-        }
+        if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
         const { name, upi_id, bank_account, ifsc } = await request.json();
 
@@ -32,16 +25,7 @@ export async function POST(request: Request) {
             return NextResponse.json({ message: 'Name is required' }, { status: 400 });
         }
 
-        await dbConnect();
-        const vendor = new Vendor({
-            name,
-            upi_id,
-            bank_account,
-            ifsc,
-        });
-
-        await vendor.save();
-
+        const vendor = await createVendor({ name, upi_id, bank_account, ifsc });
         return NextResponse.json(vendor, { status: 201 });
     } catch (error) {
         return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });

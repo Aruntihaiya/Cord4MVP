@@ -1,29 +1,17 @@
 import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/db';
-import Payout from '@/models/Payout';
 import { authorize } from '@/lib/auth';
-import { createAuditTrail } from '@/lib/audit';
+import { getPayouts, createPayout } from '@/services/payout.service';
 
 export async function GET(request: Request) {
     try {
         const user = await authorize(['OPS', 'FINANCE']);
-        if (!user) {
-            return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-        }
+        if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
         const { searchParams } = new URL(request.url);
-        const status = searchParams.get('status');
-        const vendorId = searchParams.get('vendorId');
+        const status = searchParams.get('status') || undefined;
+        const vendorId = searchParams.get('vendorId') || undefined;
 
-        const query: any = {};
-        if (status) query.status = status;
-        if (vendorId) query.vendor_id = vendorId;
-
-        await dbConnect();
-        const payouts = await Payout.find(query)
-            .populate('vendor_id', 'name')
-            .sort({ createdAt: -1 });
-
+        const payouts = await getPayouts({ status, vendorId });
         return NextResponse.json(payouts);
     } catch (error) {
         return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });
@@ -33,9 +21,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
     try {
         const user = await authorize(['OPS']);
-        if (!user) {
-            return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-        }
+        if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
         const { vendor_id, amount, mode, note } = await request.json();
 
@@ -47,18 +33,13 @@ export async function POST(request: Request) {
             return NextResponse.json({ message: 'Amount must be > 0' }, { status: 400 });
         }
 
-        await dbConnect();
-        const payout = new Payout({
+        const payout = await createPayout({
             vendor_id,
             amount,
             mode,
             note,
-            status: 'Draft',
-            created_by: user.userId,
+            userId: user.userId,
         });
-
-        await payout.save();
-        await createAuditTrail(payout._id as string, user.userId, 'CREATED');
 
         return NextResponse.json(payout, { status: 201 });
     } catch (error) {

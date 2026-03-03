@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/db';
-import Payout from '@/models/Payout';
 import { authorize } from '@/lib/auth';
-import { createAuditTrail } from '@/lib/audit';
+import { updatePayoutStatus, getPayoutById } from '@/services/payout.service';
 
 export async function POST(
     request: Request,
@@ -10,27 +8,18 @@ export async function POST(
 ) {
     try {
         const user = await authorize(['OPS']);
-        if (!user) {
-            return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-        }
+        if (!user) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
         const { id } = await params;
+        const result = await getPayoutById(id);
 
-        await dbConnect();
-        const payout = await Payout.findById(id);
-        if (!payout) {
-            return NextResponse.json({ message: 'Payout not found' }, { status: 404 });
-        }
-
-        if (payout.status !== 'Draft') {
+        if (!result) return NextResponse.json({ message: 'Payout not found' }, { status: 404 });
+        if (result.payout.status !== 'Draft') {
             return NextResponse.json({ message: 'Only Draft payouts can be submitted' }, { status: 400 });
         }
 
-        payout.status = 'Submitted';
-        await payout.save();
-        await createAuditTrail(id, user.userId, 'SUBMITTED');
-
-        return NextResponse.json(payout);
+        const updated = await updatePayoutStatus(id, user.userId, 'Submitted', 'SUBMITTED');
+        return NextResponse.json(updated);
     } catch (error) {
         return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });
     }

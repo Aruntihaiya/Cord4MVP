@@ -6,6 +6,7 @@ export interface IPayoutAudit extends Document {
     payout_id: Types.ObjectId;
     action: AuditAction;
     user_id: Types.ObjectId;
+    details?: string;
     timestamp: Date;
 }
 
@@ -18,9 +19,10 @@ const PayoutAuditSchema: Schema = new Schema(
             required: true
         },
         user_id: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        details: { type: String },
         timestamp: { type: Date, default: Date.now },
     },
-    { collection: 'payout_audits' } // Explicitly set the collection name
+    { collection: 'payout_audits' }
 );
 
 export default mongoose.models.PayoutAudit || mongoose.model<IPayoutAudit>('PayoutAudit', PayoutAuditSchema);

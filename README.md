@@ -13,12 +13,17 @@ A secure, role-based payout management system built with Next.js, MongoDB, and T
 
 ## Tech Stack
 - **Framework**: Next.js 15 (App Router)
-- **Database**: MongoDB (Mongoose)
+- **Database**: MongoDB Atlas (Mongoose)
 - **Auth**: JWT-based session management with HttpOnly cookies.
 - **Styling**: Tailwind CSS
-- **Icons**: Lucide-react
+- **Design Pattern**: Service Layer Pattern (logic separated from routes)
 
-## Prerequisites
+## Project Structure
+- `src/app/api`: Clean API routes using services.
+- `src/services`: Business logic layer (payouts, vendors, auth).
+- `src/models`: Mongoose schemas.
+- `src/components`: Organized by category (auth, layout).
+- `src/lib`: Shared utilities (db connection, jwt, auth helpers).
 - Node.js (v18+)
 - Local MongoDB or MongoDB Atlas URI
 
